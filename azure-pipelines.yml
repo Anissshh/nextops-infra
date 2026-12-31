@@ -1,12 +1,22 @@
 trigger: none
 pr: none
 
+parameters:
+  - name: environment
+    displayName: 'Select Environment'
+    type: string
+    default: dev
+    values:
+      - dev
+      - qa
+      - prod
+
 pool:
   name: NextOps-Pool
 
 variables:
   projectName: 'NextOps'
-  environmentName: 'qa'
+  environmentName: ${{ parameters.environment }}
   location: 'centralindia'
 
 steps:
@@ -16,27 +26,16 @@ steps:
       Write-Host "Project = $(projectName)"
       Write-Host "Environment = $(environmentName)"
       Write-Host "Location = $(location)"
-    displayName: 'User Defined Variables'
-
-  - powershell: |
-      Write-Host "Agent Name = $(Agent.Name)"
-      Write-Host "Agent OS = $(Agent.OS)"
-      Write-Host "Machine Name = $(Agent.MachineName)"
-      Write-Host "Branch = $(Build.SourceBranchName)"
-      Write-Host "Build ID = $(Build.BuildId)"
-    displayName: 'Predefined Variables'
-
-  - powershell: |
-      Write-Host "Workspace = $(Pipeline.Workspace)"
-      Write-Host "Source Directory = $(Build.SourcesDirectory)"
-      Write-Host "Working Directory = $(System.DefaultWorkingDirectory)"
-    displayName: 'Directory Variables'
+    displayName: 'Display Environment Details'
 
   - powershell: |
       Get-Location
       Get-ChildItem
+
       if (-not (Test-Path main.tf)) {
         throw "main.tf missing"
       }
+
+      Write-Host "Terraform directory verified"
     workingDirectory: '$(Build.SourcesDirectory)/environments/$(environmentName)'
     displayName: 'Verify Terraform Directory'
