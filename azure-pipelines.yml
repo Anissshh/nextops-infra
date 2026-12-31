@@ -1,5 +1,5 @@
-trigger:
-  - main
+trigger: none
+pr: none
 
 pool:
   name: NextOps-Pool
@@ -16,11 +16,11 @@ steps:
   - script: hostname
     displayName: 'Check Agent Name'
 
-  - script: pwd
+  - powershell: Get-Location
     displayName: 'Check Working Directory'
 
-  - script: ls -la
+  - powershell: Get-ChildItem -Force
     displayName: 'List Repository Files'
 
-  - script: cat /etc/os-release
+  - powershell: Get-CimInstance Win32_OperatingSystem | Select-Object Caption
     displayName: 'Check Operating System'
