@@ -4,23 +4,39 @@ pr: none
 pool:
   name: NextOps-Pool
 
+variables:
+  projectName: 'NextOps'
+  environmentName: 'dev'
+  location: 'centralindia'
+
 steps:
   - checkout: self
 
-  - script: echo "Welcome to NextOps"
-    displayName: 'Welcome Message'
+  - powershell: |
+      Write-Host "Project = $(projectName)"
+      Write-Host "Environment = $(environmentName)"
+      Write-Host "Location = $(location)"
+    displayName: 'User Defined Variables'
 
-  - script: whoami
-    displayName: 'Check Current User'
+  - powershell: |
+      Write-Host "Agent Name = $(Agent.Name)"
+      Write-Host "Agent OS = $(Agent.OS)"
+      Write-Host "Machine Name = $(Agent.MachineName)"
+      Write-Host "Branch = $(Build.SourceBranchName)"
+      Write-Host "Build ID = $(Build.BuildId)"
+    displayName: 'Predefined Variables'
 
-  - script: hostname
-    displayName: 'Check Agent Name'
+  - powershell: |
+      Write-Host "Workspace = $(Pipeline.Workspace)"
+      Write-Host "Source Directory = $(Build.SourcesDirectory)"
+      Write-Host "Working Directory = $(System.DefaultWorkingDirectory)"
+    displayName: 'Directory Variables'
 
-  - powershell: Get-Location
-    displayName: 'Check Working Directory'
-
-  - powershell: Get-ChildItem -Force
-    displayName: 'List Repository Files'
-
-  - powershell: Get-CimInstance Win32_OperatingSystem | Select-Object Caption
-    displayName: 'Check Operating System'
+  - powershell: |
+      Get-Location
+      Get-ChildItem
+      if (-not (Test-Path main.tf)) {
+        throw "main.tf missing"
+      }
+    workingDirectory: '$(Build.SourcesDirectory)/environments/$(environmentName)'
+    displayName: 'Verify Terraform Directory'
