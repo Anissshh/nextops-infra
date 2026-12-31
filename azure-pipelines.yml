@@ -6,7 +6,7 @@ pool:
 
 variables:
   projectName: 'NextOps'
-  environmentName: 'dev'
+  environmentName: 'qa'
   location: 'centralindia'
 
 steps:
