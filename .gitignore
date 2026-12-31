@@ -1,0 +1,32 @@
+# Terraform working directories
+.terraform/
+
+# Terraform state files
+*.tfstate
+*.tfstate.*
+
+# Terraform plan files
+*.tfplan
+tfplan
+
+# Terraform crash logs
+crash.log
+crash.*.log
+
+# Sensitive variables
+*.secret.tfvars
+*.secret.tfvars.json
+
+# Private keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Environment files
+.env
+.env.*
+
+# Terraform CLI configuration
+.terraformrc
+terraform.rc
