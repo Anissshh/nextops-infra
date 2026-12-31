@@ -5,5 +5,22 @@ pool:
   vmImage: ubuntu-latest
 
 steps:
-  - script:  echo "welcome to NextOps"
-    displayName: 'Print Welcome Message'
+  - checkout: self
+
+  - script: echo "Welcome to NextOps"
+    displayName: 'Welcome Message'
+
+  - script: whoami
+    displayName: 'Check Current User'
+
+  - script: hostname
+    displayName: 'Check Agent Name'
+
+  - script: pwd
+    displayName: 'Check Working Directory'
+
+  - script: ls -la
+    displayName: 'List Repository Files'
+
+  - script: cat /etc/os-release
+    displayName: 'Check Operating System'
