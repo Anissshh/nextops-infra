@@ -1,41 +1,46 @@
 trigger: none
 pr: none
 
-parameters:
-  - name: environment
-    displayName: 'Select Environment'
-    type: string
-    default: dev
-    values:
-      - dev
-      - qa
-      - prod
-
 pool:
   name: NextOps-Pool
 
-variables:
-  projectName: 'NextOps'
-  environmentName: ${{ parameters.environment }}
-  location: 'centralindia'
+jobs:
 
-steps:
-  - checkout: self
+  - job: CheckAgent
+    displayName: 'Check Agent Details'
+    steps:
+      - checkout: none
 
-  - powershell: |
-      Write-Host "Project = $(projectName)"
-      Write-Host "Environment = $(environmentName)"
-      Write-Host "Location = $(location)"
-    displayName: 'Display Environment Details'
+      - powershell: |
+          whoami
+          hostname
+        displayName: 'Check User and Machine'
 
-  - powershell: |
-      Get-Location
-      Get-ChildItem
+  - job: CheckRepository
+    displayName: 'Check Repository Files'
+    steps:
+      - checkout: self
 
-      if (-not (Test-Path main.tf)) {
-        throw "main.tf missing"
-      }
+      - powershell: |
+          Get-Location
+          Get-ChildItem -Force
+        displayName: 'List Repository Files'
 
-      Write-Host "Terraform directory verified"
-    workingDirectory: '$(Build.SourcesDirectory)/environments/$(environmentName)'
+  - job: VerifyTerraform
     displayName: 'Verify Terraform Directory'
+    dependsOn:
+      - CheckAgent
+      - CheckRepository
+
+    steps:
+      - checkout: self
+
+      - powershell: |
+          Get-Location
+          Get-ChildItem
+          if (-not (Test-Path main.tf)) {
+            throw "main.tf missing"
+          }
+          Write-Host "Terraform files verified"
+        workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+        displayName: 'Verify Dev Directory'
