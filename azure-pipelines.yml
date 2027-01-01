@@ -4,41 +4,57 @@ pr: none
 pool:
   name: NextOps-Pool
 
-steps:
-  - checkout: none
+variables:
+  environmentName: 'dev'
 
-  - task: AzureCLI@2
-    displayName: 'Test Azure Service Connection'
+stages:
+  - stage: TerraformCI
+    displayName: 'Terraform CI'
 
-    inputs:
-      azureSubscription: 'sc-nextops-dev'
-      scriptType: 'ps'
-      scriptLocation: 'inlineScript'
-      visibleAzLogin: false
+    jobs:
+      - job: InitValidate
+        displayName: 'Terraform Init and Validate'
 
-      inlineScript: |
-        Write-Host "Checking Azure Subscription"
+        steps:
+          - checkout: self
 
-        az account show --query "{Subscription:name,State:state,Identity:user.type}" -o table
+          - powershell: |
+              terraform version
+            displayName: 'Check Terraform Version'
 
-        if ($LASTEXITCODE -ne 0) {
-          throw "Subscription check failed"
-        }
+          - task: AzureCLI@2
+            displayName: 'Terraform Init and Validate'
+            inputs:
+              azureSubscription: 'sc-nextops-dev'
+              scriptType: 'ps'
+              scriptLocation: 'inlineScript'
+              addSpnToEnvironment: true
+              visibleAzLogin: false
+              workingDirectory: '$(Build.SourcesDirectory)/environments/$(environmentName)'
 
-        Write-Host "Checking Resource Groups"
+              inlineScript: |
+                $env:ARM_CLIENT_ID = $env:servicePrincipalId
+                $env:ARM_TENANT_ID = $env:tenantId
+                $env:ARM_OIDC_TOKEN = $env:idToken
+                $env:ARM_USE_OIDC = "true"
+                $env:ARM_SUBSCRIPTION_ID = az account show --query id -o tsv
 
-        az group list --query "[].{Name:name,Location:location}" -o table
+                if ($LASTEXITCODE -ne 0) {
+                  throw "Subscription lookup failed"
+                }
 
-        if ($LASTEXITCODE -ne 0) {
-          throw "Resource group access failed"
-        }
+                Write-Host "Terraform Init Started"
 
-        Write-Host "Checking Backend Container"
+                terraform init -input=false
 
-        az storage blob list --account-name akbackendstorage --container-name backend --auth-mode login --num-results 1 -o none
+                if ($LASTEXITCODE -ne 0) {
+                  throw "Terraform Init Failed"
+                }
 
-        if ($LASTEXITCODE -ne 0) {
-          throw "Backend container access failed"
-        }
+                Write-Host "Terraform Validate Started"
 
-        Write-Host "All access checks passed"
+                terraform validate
+
+                if ($LASTEXITCODE -ne 0) {
+                  throw "Terraform Validation Failed"
+                }
