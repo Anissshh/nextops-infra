@@ -6,7 +6,6 @@ pool:
 
 parameters:
   - name: environment
-    displayName: 'Select Environment'
     type: string
     default: dev
     values:
@@ -15,84 +14,19 @@ parameters:
       - prod
 
 variables:
-  projectName: 'NextOps'
-  environmentName: ${{ parameters.environment }}
+  project: NextOps
+  isMain: $[eq(variables['Build.SourceBranch'], 'refs/heads/main')]
 
-stages:
+steps:
+  - checkout: none
 
-  # Stage 1
-  - stage: PreChecks
-    displayName: 'Pre Deployment Checks'
+  - powershell: |
+      $name = "Anish"
 
-    jobs:
-      - job: CheckAgent
-        displayName: 'Check Agent Details'
-
-        steps:
-          - checkout: none
-
-          - powershell: |
-              whoami
-              hostname
-              Write-Host "Agent = $(Agent.Name)"
-            displayName: 'Verify Agent'
-
-      - job: CheckRepository
-        displayName: 'Check Repository'
-
-        steps:
-          - checkout: self
-
-          - powershell: |
-              Get-Location
-              Get-ChildItem
-            displayName: 'List Repository Files'
-
-  # Stage 2
-  - stage: Validation
-    displayName: 'Terraform File Validation'
-    dependsOn: PreChecks
-    condition: succeeded()
-
-    jobs:
-      - job: VerifyTerraform
-        displayName: 'Verify Terraform Files'
-
-        steps:
-          - checkout: self
-
-          - powershell: |
-              Get-Location
-              Get-ChildItem
-
-              if (-not (Test-Path main.tf)) {
-                throw "main.tf missing"
-              }
-
-              if (-not (Test-Path providers.tf)) {
-                throw "providers.tf missing"
-              }
-
-              Write-Host "Terraform files verified"
-            workingDirectory: '$(Build.SourcesDirectory)/environments/$(environmentName)'
-            displayName: 'Verify Environment Files'
-
-  # Stage 3
-  - stage: Reporting
-    displayName: 'Pipeline Report'
-    dependsOn: Validation
-    condition: succeeded()
-
-    jobs:
-      - job: Report
-        displayName: 'Generate Report'
-
-        steps:
-          - checkout: none
-
-          - powershell: |
-              Write-Host "Project = $(projectName)"
-              Write-Host "Environment = $(environmentName)"
-              Write-Host "Build ID = $(Build.BuildId)"
-              Write-Host "All checks completed successfully"
-            displayName: 'Print Final Report'
+      Write-Host "PowerShell Variable = $name"
+      Write-Host "Environment Variable = $env:COMPUTERNAME"
+      Write-Host "Pipeline Variable = $(project)"
+      Write-Host "Predefined Variable = $(Agent.Name)"
+      Write-Host "Parameter = ${{ parameters.environment }}"
+      Write-Host "Runtime Expression = $(isMain)"
+    displayName: 'Understand Variable Syntax'
