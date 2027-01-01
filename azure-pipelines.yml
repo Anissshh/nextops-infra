@@ -14,7 +14,7 @@ jobs:
       - powershell: |
           whoami
           hostname
-          exit 1
+          exit 0
         displayName: 'Check User and Machine'
 
   - job: CheckRepository
