@@ -45,3 +45,32 @@ jobs:
           Write-Host "Terraform files verified"
         workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
         displayName: 'Verify Dev Directory'
+    
+  - job: FailureNotification
+    displayName: 'Failure Notification'
+    dependsOn: CheckAgent
+    condition: failed()
+
+    steps:
+      - checkout: none
+
+      - powershell: |
+          Write-Host "Agent check failed"
+          Write-Host "Please investigate the issue"
+        displayName: 'Print Failure Message'
+
+  - job: Cleanup
+    displayName: 'Cleanup Job'
+    dependsOn:
+      - CheckAgent
+      - CheckRepository
+      - VerifyTerraform
+      - FailureNotification
+    condition: always()
+
+    steps:
+      - checkout: none
+
+      - powershell: |
+          Write-Host "Cleanup completed"
+        displayName: 'Cleanup Message'
