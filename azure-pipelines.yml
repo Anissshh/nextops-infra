@@ -4,29 +4,41 @@ pr: none
 pool:
   name: NextOps-Pool
 
-parameters:
-  - name: environment
-    type: string
-    default: dev
-    values:
-      - dev
-      - qa
-      - prod
-
-variables:
-  project: NextOps
-  isMain: $[eq(variables['Build.SourceBranch'], 'refs/heads/main')]
-
 steps:
   - checkout: none
 
-  - powershell: |
-      $name = "Anish"
+  - task: AzureCLI@2
+    displayName: 'Test Azure Service Connection'
 
-      Write-Host "PowerShell Variable = $name"
-      Write-Host "Environment Variable = $env:COMPUTERNAME"
-      Write-Host "Pipeline Variable = $(project)"
-      Write-Host "Predefined Variable = $(Agent.Name)"
-      Write-Host "Parameter = ${{ parameters.environment }}"
-      Write-Host "Runtime Expression = $(isMain)"
-    displayName: 'Understand Variable Syntax'
+    inputs:
+      azureSubscription: 'sc-nextops-dev'
+      scriptType: 'ps'
+      scriptLocation: 'inlineScript'
+      visibleAzLogin: false
+
+      inlineScript: |
+        Write-Host "Checking Azure Subscription"
+
+        az account show --query "{Subscription:name,State:state,Identity:user.type}" -o table
+
+        if ($LASTEXITCODE -ne 0) {
+          throw "Subscription check failed"
+        }
+
+        Write-Host "Checking Resource Groups"
+
+        az group list --query "[].{Name:name,Location:location}" -o table
+
+        if ($LASTEXITCODE -ne 0) {
+          throw "Resource group access failed"
+        }
+
+        Write-Host "Checking Backend Container"
+
+        az storage blob list --account-name akbackendstorage --container-name backend --auth-mode login --num-results 1 -o none
+
+        if ($LASTEXITCODE -ne 0) {
+          throw "Backend container access failed"
+        }
+
+        Write-Host "All access checks passed"
