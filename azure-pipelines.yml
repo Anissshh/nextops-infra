@@ -4,73 +4,95 @@ pr: none
 pool:
   name: NextOps-Pool
 
-jobs:
+parameters:
+  - name: environment
+    displayName: 'Select Environment'
+    type: string
+    default: dev
+    values:
+      - dev
+      - qa
+      - prod
 
-  - job: CheckAgent
-    displayName: 'Check Agent Details'
-    steps:
-      - checkout: none
+variables:
+  projectName: 'NextOps'
+  environmentName: ${{ parameters.environment }}
 
-      - powershell: |
-          whoami
-          hostname
-          exit 0
-        displayName: 'Check User and Machine'
+stages:
 
-  - job: CheckRepository
-    displayName: 'Check Repository Files'
-    steps:
-      - checkout: self
+  # Stage 1
+  - stage: PreChecks
+    displayName: 'Pre Deployment Checks'
 
-      - powershell: |
-          Get-Location
-          Get-ChildItem -Force
-        displayName: 'List Repository Files'
+    jobs:
+      - job: CheckAgent
+        displayName: 'Check Agent Details'
 
-  - job: VerifyTerraform
-    displayName: 'Verify Terraform Directory'
-    dependsOn:
-      - CheckAgent
-      - CheckRepository
+        steps:
+          - checkout: none
 
-    steps:
-      - checkout: self
+          - powershell: |
+              whoami
+              hostname
+              Write-Host "Agent = $(Agent.Name)"
+            displayName: 'Verify Agent'
 
-      - powershell: |
-          Get-Location
-          Get-ChildItem
-          if (-not (Test-Path main.tf)) {
-            throw "main.tf missing"
-          }
-          Write-Host "Terraform files verified"
-        workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
-        displayName: 'Verify Dev Directory'
-    
-  - job: FailureNotification
-    displayName: 'Failure Notification'
-    dependsOn: CheckAgent
-    condition: failed()
+      - job: CheckRepository
+        displayName: 'Check Repository'
 
-    steps:
-      - checkout: none
+        steps:
+          - checkout: self
 
-      - powershell: |
-          Write-Host "Agent check failed"
-          Write-Host "Please investigate the issue"
-        displayName: 'Print Failure Message'
+          - powershell: |
+              Get-Location
+              Get-ChildItem
+            displayName: 'List Repository Files'
 
-  - job: Cleanup
-    displayName: 'Cleanup Job'
-    dependsOn:
-      - CheckAgent
-      - CheckRepository
-      - VerifyTerraform
-      - FailureNotification
-    condition: always()
+  # Stage 2
+  - stage: Validation
+    displayName: 'Terraform File Validation'
+    dependsOn: PreChecks
+    condition: succeeded()
 
-    steps:
-      - checkout: none
+    jobs:
+      - job: VerifyTerraform
+        displayName: 'Verify Terraform Files'
 
-      - powershell: |
-          Write-Host "Cleanup completed"
-        displayName: 'Cleanup Message'
+        steps:
+          - checkout: self
+
+          - powershell: |
+              Get-Location
+              Get-ChildItem
+
+              if (-not (Test-Path main.tf)) {
+                throw "main.tf missing"
+              }
+
+              if (-not (Test-Path providers.tf)) {
+                throw "providers.tf missing"
+              }
+
+              Write-Host "Terraform files verified"
+            workingDirectory: '$(Build.SourcesDirectory)/environments/$(environmentName)'
+            displayName: 'Verify Environment Files'
+
+  # Stage 3
+  - stage: Reporting
+    displayName: 'Pipeline Report'
+    dependsOn: Validation
+    condition: succeeded()
+
+    jobs:
+      - job: Report
+        displayName: 'Generate Report'
+
+        steps:
+          - checkout: none
+
+          - powershell: |
+              Write-Host "Project = $(projectName)"
+              Write-Host "Environment = $(environmentName)"
+              Write-Host "Build ID = $(Build.BuildId)"
+              Write-Host "All checks completed successfully"
+            displayName: 'Print Final Report'
